@@ -1,1 +1,126 @@
-<\!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>餅工場生産ラインゲーム</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Noto Sans JP',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem}h1{font-size:2.5rem;margin-bottom:.5rem}.sub{color:#94a3b8;margin-bottom:2rem}.badge{display:inline-block;padding:.4rem 1rem;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.3);border-radius:999px;color:#38bdf8;font-size:.85rem;margin-bottom:1.5rem}.desc{max-width:400px;color:#94a3b8;line-height:1.8}.wip{margin-top:2rem;padding:1rem 2rem;background:rgba(255,255,255,.05);border-radius:8px;font-size:.85rem;color:#64748b}</style></head><body><div style="font-size:4rem;margin-bottom:1rem">🚧</div><h1>🍡 餅工場 餅工場生産ラインゲーム</h1><p class="sub">mochi-factory</p><div class="badge">開発中</div><p class="desc">このアプリは現在開発中です。もうすぐ遊べるようになります！</p><div class="wip">🛠 Under Construction — Coming Soon</div></body></html>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>もち工場</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Hiragino Kaku Gothic ProN',sans-serif;background:linear-gradient(135deg,#fef3e2,#fce4ec);min-height:100vh;color:#5d4037}
+#app{max-width:500px;margin:0 auto;padding:1rem}
+h1{text-align:center;font-size:1.6rem;padding:1rem 0;color:#4e342e}
+.mochi-area{text-align:center;padding:1.5rem;background:white;border-radius:20px;box-shadow:0 4px 20px rgba(0,0,0,.08);margin-bottom:1rem}
+.mochi-count{font-size:2.5rem;font-weight:bold;color:#e65100}
+.mochi-label{font-size:.85rem;color:#8d6e63}
+.mochi-btn{width:130px;height:130px;border-radius:50%;border:none;background:radial-gradient(circle at 40% 35%,#fff,#f8e0c0,#e8c49a);box-shadow:0 6px 25px rgba(0,0,0,.15),inset 0 -4px 8px rgba(0,0,0,.1);cursor:pointer;font-size:2.5rem;margin:1rem auto;display:block;transition:transform .1s;user-select:none;-webkit-user-select:none}
+.mochi-btn:active{transform:scale(.9)}
+.per-sec{font-size:.8rem;color:#a1887f;margin-top:.5rem}
+.float-text{position:fixed;pointer-events:none;font-size:1.2rem;font-weight:bold;color:#e65100;animation:floatUp 1s forwards;z-index:99}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-60px)}}
+.section-title{font-size:.9rem;font-weight:bold;color:#6d4c41;margin:1rem 0 .5rem;padding-left:.5rem;border-left:3px solid #ff8a65}
+.upgrade-list{display:flex;flex-direction:column;gap:.5rem}
+.upgrade{display:flex;align-items:center;padding:.8rem;background:white;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.05);cursor:pointer;transition:all .2s;gap:.8rem}
+.upgrade:hover{transform:translateY(-2px);box-shadow:0 4px 15px rgba(0,0,0,.1)}
+.upgrade.locked{opacity:.5;pointer-events:none}
+.upgrade .icon{font-size:1.5rem;width:40px;text-align:center}
+.upgrade .info{flex:1}
+.upgrade .info .name{font-size:.85rem;font-weight:bold}
+.upgrade .info .desc{font-size:.7rem;color:#a1887f}
+.upgrade .cost{font-size:.8rem;font-weight:bold;color:#e65100;white-space:nowrap}
+.upgrade .count{font-size:.7rem;color:#a1887f;margin-left:.3rem}
+.flavors{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+.flavor{padding:.4rem .8rem;border-radius:20px;font-size:.75rem;border:1px solid #e0c8b0;background:#fff8f0;transition:all .3s}
+.flavor.unlocked{background:#fff3e0;border-color:#ffab40;color:#e65100;font-weight:bold}
+.flavor.locked{color:#bbb}
+.achievements{margin-top:1rem;padding:.8rem;background:white;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.achievements .list{display:flex;flex-wrap:wrap;gap:.3rem;margin-top:.5rem}
+.ach{width:32px;height:32px;border-radius:8px;background:#f5f5f5;display:flex;align-items:center;justify-content:center;font-size:.9rem;transition:all .3s}
+.ach.done{background:#fff3e0;box-shadow:0 2px 8px rgba(255,152,0,.2)}
+</style>
+</head>
+<body>
+<div id="app">
+<h1>もち工場</h1>
+<div class="mochi-area">
+<div class="mochi-count" id="count">0</div>
+<div class="mochi-label">おもち</div>
+<button class="mochi-btn" id="mochiBtn">🍡</button>
+<div class="per-sec" id="perSec">毎秒: 0個</div>
+</div>
+<div class="section-title">味のコレクション</div>
+<div class="flavors" id="flavors"></div>
+<div class="section-title">アップグレード</div>
+<div class="upgrade-list" id="upgrades"></div>
+<div class="achievements">
+<div class="section-title" style="margin-top:0">実績</div>
+<div class="list" id="achievements"></div>
+</div>
+</div>
+<script>
+let mochi=0,perClick=1,perSec=0,totalMade=0;
+const upgrades=[
+  {name:'おばあちゃん',desc:'毎秒1個つくる',icon:'👵',baseCost:15,cps:1,count:0,mult:1.15},
+  {name:'杵と臼',desc:'毎秒5個つくる',icon:'🪨',baseCost:100,cps:5,count:0,mult:1.15},
+  {name:'もち機械',desc:'毎秒20個つくる',icon:'⚙️',baseCost:500,cps:20,count:0,mult:1.15},
+  {name:'もち工場',desc:'毎秒100個つくる',icon:'🏭',baseCost:3000,cps:100,count:0,mult:1.15},
+  {name:'もちロボット',desc:'毎秒500個つくる',icon:'🤖',baseCost:15000,cps:500,count:0,mult:1.15},
+  {name:'クリック強化',desc:'クリック+1',icon:'👆',baseCost:50,cps:0,count:0,mult:1.5,clickUp:1},
+  {name:'黄金の杵',desc:'クリック+5',icon:'✨',baseCost:500,cps:0,count:0,mult:2,clickUp:5},
+];
+const flavorList=[
+  {name:'白もち',cost:0,unlocked:true},{name:'よもぎ',cost:50,unlocked:false},{name:'さくら',cost:200,unlocked:false},
+  {name:'きなこ',cost:500,unlocked:false},{name:'いちご',cost:1500,unlocked:false},{name:'抹茶',cost:5000,unlocked:false},
+  {name:'黒ごま',cost:15000,unlocked:false},{name:'ゆず',cost:50000,unlocked:false},{name:'金箔',cost:200000,unlocked:false}
+];
+const achList=[
+  {name:'初めてのもち',icon:'🎉',req:1},{name:'100個達成',icon:'💯',req:100},{name:'1000個',icon:'🏅',req:1000},
+  {name:'1万個',icon:'🏆',req:10000},{name:'10万個',icon:'👑',req:100000},{name:'100万個',icon:'💎',req:1000000}
+];
+let achDone=new Set();
+
+function getCost(u){return Math.floor(u.baseCost*Math.pow(u.mult,u.count))}
+function renderUpgrades(){
+  const el=document.getElementById('upgrades');el.innerHTML='';
+  upgrades.forEach((u,i)=>{
+    const cost=getCost(u);const locked=mochi<cost;
+    el.innerHTML+=`<div class="upgrade ${locked?'locked':''}" onclick="buyUpgrade(${i})">
+      <div class="icon">${u.icon}</div><div class="info"><div class="name">${u.name}</div><div class="desc">${u.desc}</div></div>
+      <div class="cost">${formatNum(cost)}個<span class="count">(${u.count})</span></div></div>`;
+  });
+}
+function renderFlavors(){
+  const el=document.getElementById('flavors');el.innerHTML='';
+  flavorList.forEach(f=>{
+    const cls=f.unlocked?'unlocked':'locked';
+    el.innerHTML+=`<div class="flavor ${cls}">${f.unlocked?'':'🔒'}${f.name}${f.unlocked?'':'('+formatNum(f.cost)+'個)'}</div>`;
+  });
+}
+function renderAchievements(){
+  const el=document.getElementById('achievements');el.innerHTML='';
+  achList.forEach(a=>{const done=achDone.has(a.name);el.innerHTML+=`<div class="ach ${done?'done':''}" title="${a.name}">${done?a.icon:'?'}</div>`});
+}
+function formatNum(n){if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return Math.floor(n)}
+function buyUpgrade(i){
+  const u=upgrades[i];const cost=getCost(u);if(mochi<cost)return;
+  mochi-=cost;u.count++;if(u.clickUp)perClick+=u.clickUp;
+  calcPerSec();renderUpgrades();updateUI();
+}
+function calcPerSec(){perSec=upgrades.reduce((s,u)=>s+u.cps*u.count,0)}
+function checkFlavors(){flavorList.forEach(f=>{if(!f.unlocked&&totalMade>=f.cost){f.unlocked=true;renderFlavors()}})}
+function checkAchievements(){achList.forEach(a=>{if(!achDone.has(a.name)&&totalMade>=a.req){achDone.add(a.name);renderAchievements()}})}
+function updateUI(){document.getElementById('count').textContent=formatNum(mochi);document.getElementById('perSec').textContent=`毎秒: ${formatNum(perSec)}個 | クリック: ${perClick}個`}
+
+document.getElementById('mochiBtn').addEventListener('click',function(e){
+  mochi+=perClick;totalMade+=perClick;
+  const ft=document.createElement('div');ft.className='float-text';ft.textContent='+'+perClick;
+  ft.style.left=(e.clientX-15)+'px';ft.style.top=(e.clientY-20)+'px';
+  document.body.appendChild(ft);setTimeout(()=>ft.remove(),1000);
+  updateUI();renderUpgrades();checkFlavors();checkAchievements();
+});
+
+setInterval(()=>{if(perSec>0){mochi+=perSec;totalMade+=perSec;updateUI();renderUpgrades();checkFlavors();checkAchievements()}},1000);
+
+renderUpgrades();renderFlavors();renderAchievements();updateUI();
+</script>
+</body>
+</html>
