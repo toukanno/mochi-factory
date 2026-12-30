@@ -19,3 +19,11 @@ open index.html
 
 - ブラウザだけで完結するもち工場アプリ
 - データはlocalStorageに保存（該当する場合）
+
+## デモ
+
+https://toukanno.github.io/mochi-factory/
+
+## ライセンス
+
+[MIT License](LICENSE)
